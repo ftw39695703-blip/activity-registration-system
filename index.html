@@ -132,6 +132,7 @@
   .ticket-id { font: 600 20px/1.4 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; margin-top: 8px; }
   .badge { display: inline-block; background: var(--green-soft); color: var(--green-dark); font-weight: 700; border-radius: 999px; padding: 4px 14px; margin-top: 6px; }
   .hint { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  .below-card { padding: 0 20px; } /* 卡片下面的文字：左右留和 .card 一樣的 20px，和卡片裡的文字對齊 */
 
   /* 載入中 */
   .loading { padding-top: 30vh; }
@@ -443,7 +444,7 @@ function renderTicketPage(ev, reg, justRegistered) {
   render(
     justRegistered && h('div', { class: 'banner', role: 'status' }, bi(T.registered, true)),
     ticketCard(ev, reg, () => loadEvent(ev.id)),
-    h('p', { class: 'hint' }, bi(T.reopenHint, true))); // 中英文都靠左，左側對齊
+    h('p', { class: 'hint below-card' }, bi(T.reopenHint, true))); // 中英文都靠左，和卡片裡的文字對齊
 }
 
 function ticketCard(ev, reg, afterCancel) {

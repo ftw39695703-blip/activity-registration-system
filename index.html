@@ -132,6 +132,8 @@
   .ticket-id { font: 600 20px/1.4 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; margin-top: 8px; }
   .badge { display: inline-block; background: var(--green-soft); color: var(--green-dark); font-weight: 700; border-radius: 999px; padding: 4px 14px; margin-top: 6px; }
   .hint { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  /* 置中的段落：中文置中，英文靠左（按鈕裡的英文維持置中） */
+  .en-left > .en-block, .en-left > h2 > .en-block, .en-left > p > .en-block { text-align: left; }
 
   /* 載入中 */
   .loading { padding-top: 30vh; }
@@ -275,7 +277,7 @@ function showLoading() {
 }
 
 function showMessage(title, body, action) {
-  render(h('section', { class: 'card center message' },
+  render(h('section', { class: 'card center message en-left' },
     h('h2', null, bi(title, true)),
     body && h('p', { class: 'muted' }, bi(body, true)),
     action && h('button', { class: 'btn', onclick: action.onClick }, bi(action.label, true))));
@@ -442,7 +444,7 @@ function renderTicketPage(ev, reg, justRegistered) {
   render(
     justRegistered && h('div', { class: 'banner', role: 'status' }, bi(T.registered, true)),
     ticketCard(ev, reg, () => loadEvent(ev.id)),
-    h('p', { class: 'hint center' }, bi(T.reopenHint, true)));
+    h('p', { class: 'hint center en-left' }, bi(T.reopenHint, true)));
 }
 
 function ticketCard(ev, reg, afterCancel) {

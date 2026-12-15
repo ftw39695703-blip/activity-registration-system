@@ -323,13 +323,6 @@ async function api(action, payload) {
   } catch (e) {
     throw new ApiError('SERVER', '系統暫時無法回應，請稍後再試');
   }
-  if (!timing.done) {
-    timing.done = true;
-    const ms = v => (v == null ? '-' : Math.round(v));
-    const back = performance.now() - t.send;
-    timing.report = `計時（毫秒）：點連結到送出 ${ms(t.nav)}／本頁到 LIFF 完成 ${ms(t.page)}／` +
-      `送出到收到 ${ms(back)}${t.nav == null ? '' : `／合計約 ${ms(t.nav + back)}`}｜後端 ${data.timing || '-'}`;
-  }
 
   if (!data.ok) {
     if (data.code === 'AUTH') return relogin();
@@ -387,14 +380,6 @@ async function loadEvent(eventId) {
   } catch (err) {
     showError(err, () => loadEvent(eventId));
   }
-  showTiming();
-}
-
-// 暫時：在頁面最下方顯示開啟頁面各步驟花的毫秒數，找出慢在哪一步後移除
-function showTiming() {
-  if (!timing.report) return;
-  app.append(h('p', { class: 'hint below-card' }, timing.report));
-  timing.report = null;
 }
 
 function renderForm(ev, units) {
@@ -526,7 +511,6 @@ async function loadTickets() {
   } catch (err) {
     showError(err, loadTickets);
   }
-  showTiming();
 }
 
 // ===== 進入點 =====

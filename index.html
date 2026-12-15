@@ -121,6 +121,19 @@
   .btn:disabled { opacity: .55; cursor: default; }
   .btn-ghost { background: transparent; color: var(--danger); border: 1px solid #e6b8b8; font-weight: 600; font-size: 16px; }
   .btn-ghost:active { background: var(--danger-soft); }
+  .btn-secondary { background: #fff; color: var(--text); border: 1px solid #cfd6dc; font-weight: 600; }
+  .btn-secondary:active { background: #f2f4f6; }
+  .btn-danger { background: var(--danger); }
+  .btn-danger:active { background: var(--danger); filter: brightness(.9); }
+
+  /* 確認、提示視窗：頁面自己畫的視窗，文字靠左（手機內建的視窗會置中，還會顯示網址） */
+  .overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 10; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .dialog { background: var(--card); border-radius: var(--radius); padding: 20px; width: 100%; max-width: 400px; max-height: calc(100vh - 40px); overflow-y: auto; box-shadow: 0 8px 30px rgba(0, 0, 0, .2); }
+  .dialog-body { white-space: pre-line; } /* 文字裡的 \n 照樣換行 */
+  .dialog-body .en { margin-top: 8px; }
+  .dialog-actions { display: grid; gap: 10px; margin-top: 20px; }
+  .dialog-actions.two { grid-template-columns: 1fr 1fr; }
+  .dialog-actions .btn { margin-top: 0; }
 
   .error { background: var(--danger-soft); color: var(--danger); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 15px; }
   .banner { background: var(--green-soft); color: var(--green-dark); font-weight: 700; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; text-align: center; }
@@ -195,6 +208,9 @@ const T = {
   cancelling: ['取消中…', 'Cancelling…'],
   cancelConfirm: name => [`確定要取消「${name}」的報名嗎？\n取消後此 QR Code 會失效；截止前仍可重新報名。`,
     `Cancel your registration for "${name}"?\nThis QR code will stop working. You can register again before the deadline.`],
+  keepReg: ['不取消', 'No, keep it'],
+  confirmCancel: ['確定取消', 'Yes, cancel'],
+  ok: ['確定', 'OK'],
   cancelled: ['已取消報名', 'Your registration has been cancelled.'],
   cancelFailed: ['取消失敗，請稍後再試', 'Could not cancel. Please try again later.'],
   myTickets: ['我的報到碼', 'My check-in codes'],
@@ -271,10 +287,40 @@ function bi(t, block) {
   return [t[0], h('span', { class: `en ${block ? 'en-block' : 'en-inline'}`, lang: 'en' }, t[1])];
 }
 
-// placeholder、確認視窗等只能放純文字的地方
+// placeholder、aria-label 等只能放純文字的地方
 function plain(t, sep) {
   return t[0] + (sep || ' / ') + t[1];
 }
+
+// 確認、提示視窗（代替 confirm／alert）：文字靠左、中英並列，不會顯示網址
+// buttons 的第一個是「不做」（按 Esc 也是它）；回傳按下的那個按鈕的 value
+function dialog(body, buttons) {
+  return new Promise(resolve => {
+    const prev = document.activeElement;
+    const btns = buttons.map(b =>
+      h('button', { type: 'button', class: `btn ${b.class || ''}`, onclick: () => close(b.value) }, bi(b.label, true)));
+    const overlay = h('div', { class: 'overlay' },
+      h('div', { class: 'dialog', role: 'alertdialog', 'aria-modal': 'true', 'aria-describedby': 'dialog-body' },
+        h('p', { class: 'dialog-body', id: 'dialog-body' }, bi(body, true)),
+        h('div', { class: `dialog-actions${btns.length > 1 ? ' two' : ''}` }, btns)));
+    const onKey = e => { if (e.key === 'Escape') close(buttons[0].value); };
+    function close(value) {
+      overlay.remove();
+      document.removeEventListener('keydown', onKey);
+      if (prev && prev.isConnected && prev.focus) prev.focus();
+      resolve(value);
+    }
+    document.body.append(overlay);
+    document.addEventListener('keydown', onKey);
+    btns[0].focus();
+  });
+}
+
+const confirmBox = body => dialog(body, [
+  { label: T.keepReg, value: false, class: 'btn-secondary' },
+  { label: T.confirmCancel, value: true, class: 'btn-danger' },
+]);
+const alertBox = body => dialog(body, [{ label: T.ok, value: true }]);
 
 function showLoading() {
   render(h('div', { class: 'loading center' }, h('div', { class: 'spinner' }), h('p', { class: 'muted' }, bi(T.loading))));
@@ -483,17 +529,17 @@ function ticketCard(ev, reg, afterCancel) {
 }
 
 async function cancelRegistration(ev, btn, afterCancel) {
-  if (!confirm(plain(T.cancelConfirm(ev.name), '\n\n'))) return;
+  if (!(await confirmBox(T.cancelConfirm(ev.name)))) return;
   btn.disabled = true;
   btn.replaceChildren(...bi(T.cancelling, true));
   try {
     await api('cancel', { eventId: ev.id });
-    alert(plain(T.cancelled, '\n'));
+    await alertBox(T.cancelled);
     afterCancel();
   } catch (err) {
-    alert(plain(errText(err, 'CANCEL_', T.cancelFailed), '\n'));
     btn.disabled = false;
     btn.replaceChildren(...bi(T.cancel, true));
+    await alertBox(errText(err, 'CANCEL_', T.cancelFailed));
   }
 }
 

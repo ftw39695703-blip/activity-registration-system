@@ -240,6 +240,11 @@ const RETRYABLE = ['NETWORK', 'SERVER', 'BUSY'];
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 
+// 開啟頁面的計時（毫秒），隨第一次呼叫後端送出，寫進後端的執行紀錄，用來找出慢在哪一步
+// 從 liff.line.me 開啟時會先載入一次（帶 liff.state）再轉址；第一次載入的起點記在 sessionStorage
+const timing = { page: null };
+if (params.has('liff.state')) sessionSet('firstNav', String(Date.now() - performance.now()));
+
 // ===== 畫面工具 =====
 function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -297,13 +302,16 @@ class ApiError extends Error {
 }
 
 async function api(action, payload) {
+  const first = Number(sessionGet('firstNav'));
+  sessionSet('firstNav', '');
+  const t = { nav: first ? Date.now() - first : null, page: timing.page, send: performance.now() };
   let res;
   try {
     // 用 text/plain 避免瀏覽器送出 CORS 預檢請求（Apps Script 不支援）
     res = await fetch(CONFIG.API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(Object.assign({ action, idToken: liff.getIDToken() }, payload)),
+      body: JSON.stringify(Object.assign({ action, idToken: liff.getIDToken(), timing: t }, payload)),
     });
   } catch (e) {
     throw new ApiError('NETWORK', '網路連線失敗，請確認網路後再試');
@@ -513,6 +521,7 @@ async function main() {
   } catch (e) {
     return showMessage(T.cannotOpen, T.cannotOpenBody);
   }
+  timing.page = performance.now();
   // 從 liff.line.me 開啟時，LIFF 會再轉址一次並帶上真正的網址參數
   if (params.has('liff.state')) return;
   if (!liff.isLoggedIn()) {

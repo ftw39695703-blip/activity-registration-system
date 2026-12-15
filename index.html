@@ -59,7 +59,7 @@
   /* 標題是中英兩行，右邊的內容對齊兩行的中間 */
   .meta { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 14px; margin: 0; font-size: 15px; }
   .meta dt { color: var(--muted); }
-  .meta dd { margin: 0; word-break: break-word; }
+  .meta dd { margin: 0; word-break: break-word; white-space: pre-line; } /* 儲存格內換行（Alt+Enter）照樣分行 */
   .divider { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 
   /* 表單 */
